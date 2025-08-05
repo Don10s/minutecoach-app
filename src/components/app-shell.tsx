@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { PropsWithChildren } from "react";
@@ -12,6 +13,7 @@ import {
   Briefcase,
   LogOut,
   User as UserIcon,
+  Shield,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ const navigation = [
   { name: "Billing", href: "/billing", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
+
+const ADMIN_EMAIL = "admin@example.com"; // TODO: Change this to your admin email
 
 export function AppShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
@@ -126,6 +130,12 @@ export function AppShell({ children }: PropsWithChildren) {
                     <Settings className="mr-2" />
                     Settings
                 </DropdownMenuItem>
+                {user.email === ADMIN_EMAIL && (
+                    <DropdownMenuItem onClick={() => router.push('/admin')}>
+                        <Shield className="mr-2" />
+                        Admin
+                    </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2" />
