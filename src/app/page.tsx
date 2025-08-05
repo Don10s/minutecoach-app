@@ -4,20 +4,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { CreditCard, Clock, CheckCircle, MoreVertical, Loader2 } from "lucide-react";
+import { CreditCard, Clock, CheckCircle, MoreVertical, Loader2, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import Link from 'next/link';
 import { StartSessionDialog } from "@/components/start-session-dialog";
 import {useUser} from "@/lib/firebase/auth";
 import {useRouter} from "next/navigation";
-import {useEffect} from "react";
+import {useEffect, useState} from "react";
+import { toast } from "@/hooks/use-toast";
 
-const sessions = [
+const initialSessions = [
   { id: 1, type: "Job Interview", date: "2024-07-28", duration: "12 mins", status: "Completed", report: "/session/1" },
   { id: 2, type: "UK Visa Interview", date: "2024-07-27", duration: "8 mins", status: "Completed", report: "/session/2" },
   { id: 3, type: "School Admission", date: "2024-07-25", duration: "15 mins", status: "Completed", report: "/session/3" },
@@ -27,12 +40,23 @@ const sessions = [
 export default function DashboardPage() {
     const { user, loading } = useUser();
     const router = useRouter();
+    const [sessions, setSessions] = useState(initialSessions);
 
     useEffect(() => {
         if (!loading && !user) {
             router.push('/login');
         }
     }, [user, loading, router]);
+    
+    const handleDeleteSession = (sessionId: number) => {
+        // In a real app, you'd call an API to delete the session from the database.
+        // For this mock, we'll just filter the state.
+        setSessions(prevSessions => prevSessions.filter(session => session.id !== sessionId));
+        toast({
+            title: "Session Deleted",
+            description: "The interview session has been removed from your history.",
+        });
+    }
 
     if (loading || !user) {
         return (
@@ -109,20 +133,41 @@ export default function DashboardPage() {
                       <Badge variant="outline" className="text-success border-success bg-success/10">{session.status}</Badge>
                     </TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreVertical className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link href={session.report}>View Report</Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>Share</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreVertical className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link href={session.report}>View Report</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>Share</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <AlertDialogTrigger asChild>
+                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                    <Trash2 className="mr-2 h-4 w-4"/>
+                                    Delete
+                                </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                         <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete this session record.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteSession(session.id)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </TableCell>
                   </TableRow>
                 ))}
