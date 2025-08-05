@@ -25,12 +25,21 @@ import { getRealTimeFeedback } from "@/app/session/actions";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase/client";
 
-const interviewTypes = [
-  { value: "job", label: "Job Interview", price: "₵1.50/min", icon: <Briefcase className="h-4 w-4" />, assistant: 'a2e15c05-74d5-494f-8979-a0b068019eec' },
-  { value: "visa", label: "Visa Interview (Expert)", price: "₵2.50/min", icon: <Globe className="h-4 w-4" />, assistant: 'a2e15c05-74d5-494f-8979-a0b068019eec' },
-  { value: "school", label: "School Admission", price: "₵1.50/min", icon: <GraduationCap className="h-4 w-4" />, assistant: 'a2e15c05-74d5-494f-8979-a0b068019eec' },
-];
+type InterviewType = {
+    id: string;
+    label: string;
+    price: string;
+    assistantId: string;
+};
+
+const iconMap = {
+    job: <Briefcase className="h-4 w-4" />,
+    visa: <Globe className="h-4 w-4" />,
+    school: <GraduationCap className="h-4 w-4" />,
+}
 
 const welcomeMessage: Message = {
     role: 'system',
@@ -39,17 +48,34 @@ const welcomeMessage: Message = {
 };
 
 export function StartSessionDialog() {
-  const [selectedType, setSelectedType] = useState(interviewTypes[0].value);
+  const [interviewTypes, setInterviewTypes] = useState<InterviewType[]>([]);
+  const [selectedType, setSelectedType] = useState<string | undefined>();
   const [isOpen, setIsOpen] = useState(false);
   const [isFetchingFeedback, setIsFetchingFeedback] = useState(false);
-  const selectedInterview = interviewTypes.find(t => t.value === selectedType);
+  
+  const selectedInterview = interviewTypes.find(t => t.id === selectedType);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
   const { isCalling, isConnecting, isSpeechActive, toggleCall, messages, addFeedbackToLastMessage, setMessages } = useVapi({
     publicKey: "ddab6c63-7b32-41b8-96fb-1d1fd8b340e8",
-    assistant: selectedInterview?.assistant
+    assistant: selectedInterview?.assistantId
   });
   
+  useEffect(() => {
+    const fetchPricing = async () => {
+        const pricingDocRef = doc(db, "settings", "interviewPricing");
+        const pricingDoc = await getDoc(pricingDocRef);
+        if (pricingDoc.exists()) {
+            const types = pricingDoc.data().types as InterviewType[];
+            setInterviewTypes(types);
+            if (types.length > 0) {
+                setSelectedType(types[0].id);
+            }
+        }
+    };
+    fetchPricing();
+  }, []);
+
   useEffect(() => {
     const lastMessage = messages[messages.length - 1];
     if (lastMessage?.role === 'user' && lastMessage.text.endsWith('.') && !lastMessage.feedback) {
@@ -158,15 +184,15 @@ export function StartSessionDialog() {
         
         {!isCalling ? (
           <div className="grid gap-4 py-4">
-            <Select onValueChange={setSelectedType} defaultValue={selectedType} disabled={isCalling || isConnecting}>
+            <Select onValueChange={setSelectedType} value={selectedType} disabled={isCalling || isConnecting || interviewTypes.length === 0}>
               <SelectTrigger>
                 <SelectValue placeholder="Select interview type" />
               </SelectTrigger>
               <SelectContent>
                 {interviewTypes.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
+                  <SelectItem key={type.id} value={type.id}>
                     <div className="flex items-center gap-2">
-                      {type.icon}
+                      {iconMap[type.id as keyof typeof iconMap]}
                       <span>{type.label} - <strong>{type.price}</strong></span>
                     </div>
                   </SelectItem>
@@ -192,7 +218,7 @@ export function StartSessionDialog() {
         )}
         
         <DialogFooter>
-          <Button onClick={handleToggleCall} disabled={isConnecting} className="w-full">
+          <Button onClick={handleToggleCall} disabled={isConnecting || !selectedType} className="w-full">
             {buttonIcon}
             {buttonText}
           </Button>
