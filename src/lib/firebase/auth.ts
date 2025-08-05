@@ -32,13 +32,15 @@ export function resetPassword(email: string): Promise<void> {
 
 export function useUser() {
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
+      setLoading(false);
     });
     return () => unsubscribe();
   }, []);
 
-  return user;
+  return { user, loading };
 }

@@ -42,7 +42,7 @@ const navigation = [
 
 export function AppShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
-  const user = useUser();
+  const { user } = useUser();
   const router = useRouter();
 
   const handleLogout = async () => {

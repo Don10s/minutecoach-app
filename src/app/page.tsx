@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { CreditCard, Clock, CheckCircle, MoreVertical } from "lucide-react";
+import { CreditCard, Clock, CheckCircle, MoreVertical, Loader2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,17 +25,21 @@ const sessions = [
 ];
 
 export default function DashboardPage() {
-    const user = useUser();
+    const { user, loading } = useUser();
     const router = useRouter();
 
     useEffect(() => {
-        if (user === null) {
+        if (!loading && !user) {
             router.push('/login');
         }
-    }, [user, router]);
+    }, [user, loading, router]);
 
-    if (!user) {
-        return null; // or a loading spinner
+    if (loading || !user) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
     }
 
   return (
