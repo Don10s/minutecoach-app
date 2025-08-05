@@ -1,3 +1,4 @@
+'use client';
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +13,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import Link from 'next/link';
 import { StartSessionDialog } from "@/components/start-session-dialog";
+import {useUser} from "@/lib/firebase/auth";
+import {useRouter} from "next/navigation";
+import {useEffect} from "react";
 
 const sessions = [
   { id: 1, type: "Job Interview", date: "2024-07-28", duration: "12 mins", status: "Completed", report: "/session/1" },
@@ -21,6 +25,19 @@ const sessions = [
 ];
 
 export default function DashboardPage() {
+    const user = useUser();
+    const router = useRouter();
+
+    useEffect(() => {
+        if (user === null) {
+            router.push('/login');
+        }
+    }, [user, router]);
+
+    if (!user) {
+        return null; // or a loading spinner
+    }
+
   return (
     <AppShell>
       <div className="flex flex-col gap-6">

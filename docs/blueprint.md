@@ -6,6 +6,7 @@
 - Interview Type Selection: Enable users to choose interview types such as job interviews, visa interviews, and school admissions.
 - Real-Time AI Feedback: Provide real-time AI feedback on answers, tone, and confidence during the interview using NLP analysis as a tool.
 - Session Summary and Replay: Deliver summaries and replays of interview sessions via WhatsApp or email.
+- Vapi.ai integration for voice-based interviews and real-time AI feedback delivery
 - Low-Balance Alerts: Inform user of low credit via Twilio SMS.
 - Practice Weak Answer: AI generates common weak answers for practice to help improve candidates skill sets
 
