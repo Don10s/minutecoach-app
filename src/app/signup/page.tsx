@@ -25,11 +25,8 @@ export default function SignUpPage() {
         try {
             const userCredential = await signUpWithEmail(email, password);
             await createUserProfile(userCredential.user, { displayName: name });
-            toast({
-                title: "Success",
-                description: "Account created successfully. Please login.",
-            });
-            router.push("/login");
+            // Redirect with a query param to show toast on login page
+            router.push("/login?signup=success");
         } catch (error: any) {
              toast({
                 variant: "destructive",
