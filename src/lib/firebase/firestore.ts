@@ -10,7 +10,7 @@ export async function createUserProfile(user: User, additionalData?: Record<stri
   const userData = {
     uid: user.uid,
     email: user.email,
-    displayName: user.displayName,
+    displayName: user.displayName || additionalData?.displayName,
     photoURL: user.photoURL,
     createdAt: serverTimestamp(),
     ...additionalData,

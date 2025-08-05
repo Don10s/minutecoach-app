@@ -13,6 +13,7 @@ import { signUpWithEmail } from "@/lib/firebase/auth";
 import { createUserProfile } from "@/lib/firebase/firestore";
 
 export default function SignUpPage() {
+    const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -23,7 +24,7 @@ export default function SignUpPage() {
         setLoading(true);
         try {
             const userCredential = await signUpWithEmail(email, password);
-            await createUserProfile(userCredential.user);
+            await createUserProfile(userCredential.user, { displayName: name });
             toast({
                 title: "Success",
                 description: "Account created successfully. Please login.",
@@ -52,6 +53,17 @@ export default function SignUpPage() {
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={handleSignUp} className="grid gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="name">Full Name</Label>
+                            <Input
+                                id="name"
+                                type="text"
+                                placeholder="Ama Mensah"
+                                required
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                            />
+                        </div>
                         <div className="grid gap-2">
                             <Label htmlFor="email">Email</Label>
                             <Input
