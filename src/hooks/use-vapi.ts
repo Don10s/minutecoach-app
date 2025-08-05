@@ -24,6 +24,7 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
   const [isCalling, setIsCalling] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isSpeechActive, setIsSpeechActive] = useState(false);
+  const [isBotSpeaking, setIsBotSpeaking] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
 
   useEffect(() => {
@@ -42,6 +43,9 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
     
     vapiInstance.on('speech-start', () => setIsSpeechActive(true));
     vapiInstance.on('speech-end', () => setIsSpeechActive(false));
+    
+    vapiInstance.on('speaker-start', () => setIsBotSpeaking(true));
+    vapiInstance.on('speaker-end', () => setIsBotSpeaking(false));
     
     vapiInstance.on('message', (message: TranscriptMessage) => {
       if (message.type === 'transcript') {
@@ -93,7 +97,7 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
     });
   };
 
-  return { vapi, isCalling, isConnecting, isSpeechActive, toggleCall, messages, setMessages, addFeedbackToLastMessage };
+  return { vapi, isCalling, isConnecting, isSpeechActive, isBotSpeaking, toggleCall, messages, setMessages, addFeedbackToLastMessage };
 };
 
 export default useVapi;

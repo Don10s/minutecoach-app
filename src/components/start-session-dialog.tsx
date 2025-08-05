@@ -23,7 +23,7 @@ import { PlayCircle, Mic, Square, Briefcase, GraduationCap, Globe, Star, Bot, Us
 import useVapi, { Message } from "@/hooks/use-vapi";
 import { getRealTimeFeedback } from "@/app/session/actions";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase/client";
@@ -56,7 +56,7 @@ export function StartSessionDialog() {
   const selectedInterview = interviewTypes.find(t => t.id === selectedType);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
-  const { isCalling, isConnecting, isSpeechActive, toggleCall, messages, addFeedbackToLastMessage, setMessages } = useVapi({
+  const { isCalling, isConnecting, isSpeechActive, isBotSpeaking, toggleCall, messages, addFeedbackToLastMessage, setMessages } = useVapi({
     publicKey: "ddab6c63-7b32-41b8-96fb-1d1fd8b340e8",
     assistant: selectedInterview?.assistantId
   });
@@ -130,8 +130,12 @@ export function StartSessionDialog() {
   const renderMessage = (msg: Message, index: number) => (
     <div key={index} className={cn("flex items-start gap-3", msg.role === 'user' ? 'justify-end' : '')}>
       {msg.role !== 'user' && (
-        <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
-          <AvatarFallback><Bot size={18} /></AvatarFallback>
+        <Avatar className="h-8 w-8 bg-primary text-primary-foreground relative">
+            <AvatarImage src="https://placehold.co/40x40.png" data-ai-hint="robot avatar" />
+            <AvatarFallback><Bot size={18} /></AvatarFallback>
+            {isBotSpeaking && messages[messages.length -1].role === 'bot' && (
+                <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-white" />
+            )}
         </Avatar>
       )}
       <div className={cn("max-w-[75%]", msg.role === 'system' ? 'w-full' : '')}>
@@ -158,7 +162,11 @@ export function StartSessionDialog() {
       </div>
        {msg.role === 'user' && (
         <Avatar className="h-8 w-8 bg-secondary text-secondary-foreground">
+          <AvatarImage src="https://placehold.co/40x40.png" data-ai-hint="person avatar" />
           <AvatarFallback><User size={18} /></AvatarFallback>
+           {isSpeechActive && (
+             <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-white" />
+           )}
         </Avatar>
       )}
     </div>
@@ -206,8 +214,9 @@ export function StartSessionDialog() {
         ) : (
           <div className="space-y-4">
             <div className="flex items-center justify-center gap-2 p-3 bg-primary/10 rounded-lg text-primary">
-                <Mic className={`h-5 w-5 transition-colors ${isSpeechActive ? 'text-destructive' : ''}`} />
-                <p className="font-medium text-sm">{isSpeechActive ? "Speaking..." : "Listening..."}</p>
+                <Mic className={cn('h-5 w-5 transition-colors', isSpeechActive ? 'text-destructive animate-pulse' : '', isBotSpeaking ? 'text-blue-500 animate-pulse' : '')} />
+
+                <p className="font-medium text-sm">{isBotSpeaking ? "Clifford is speaking..." : isSpeechActive ? "You are speaking..." : "Listening..."}</p>
             </div>
              <ScrollArea className="h-72 w-full p-4 border rounded-lg" ref={scrollAreaRef}>
                  <div className="space-y-4">
