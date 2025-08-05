@@ -32,6 +32,12 @@ const interviewTypes = [
   { value: "school", label: "School Admission", price: "₵1.50/min", icon: <GraduationCap className="h-4 w-4" />, assistant: 'a2e15c05-74d5-494f-8979-a0b068019eec' },
 ];
 
+const welcomeMessage: Message = {
+    role: 'system',
+    text: "Hello! I'm CLIFFORD, your AI interview coach. When you're ready, I'll start with the first question.",
+    timestamp: new Date(),
+};
+
 export function StartSessionDialog() {
   const [selectedType, setSelectedType] = useState(interviewTypes[0].value);
   const [isOpen, setIsOpen] = useState(false);
@@ -39,7 +45,7 @@ export function StartSessionDialog() {
   const selectedInterview = interviewTypes.find(t => t.value === selectedType);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
-  const { isCalling, isConnecting, isSpeechActive, toggleCall, messages, addFeedbackToLastMessage } = useVapi({
+  const { isCalling, isConnecting, isSpeechActive, toggleCall, messages, addFeedbackToLastMessage, setMessages } = useVapi({
     publicKey: "ddab6c63-7b32-41b8-96fb-1d1fd8b340e8",
     assistant: selectedInterview?.assistant
   });
@@ -77,6 +83,13 @@ export function StartSessionDialog() {
     }
   }, [messages]);
 
+  const handleToggleCall = () => {
+    if (!isCalling) {
+      setMessages([welcomeMessage]);
+    }
+    toggleCall();
+  };
+
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -90,25 +103,32 @@ export function StartSessionDialog() {
 
   const renderMessage = (msg: Message, index: number) => (
     <div key={index} className={cn("flex items-start gap-3", msg.role === 'user' ? 'justify-end' : '')}>
-      {msg.role === 'bot' && (
+      {msg.role !== 'user' && (
         <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
           <AvatarFallback><Bot size={18} /></AvatarFallback>
         </Avatar>
       )}
-      <div className={cn("max-w-[75%] rounded-lg p-3 text-sm", msg.role === 'bot' ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
-        <p>{msg.text}</p>
-        {msg.role === 'user' && msg.feedback && (
-          <div className="mt-2 p-2 bg-background/20 rounded-lg">
-            <p className="font-bold flex items-center gap-1.5 text-xs"><Star className="h-3 w-3 text-yellow-300"/> Feedback</p>
-            <p className="text-xs mt-1">{msg.feedback}</p>
-          </div>
-        )}
-         {msg.role === 'user' && isFetchingFeedback && !msg.feedback && messages.length - 1 === index && (
-             <div className="flex items-center gap-2 mt-2 text-xs text-background/80">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                <span>Getting feedback...</span>
-             </div>
-         )}
+      <div className={cn("max-w-[75%]", msg.role === 'system' ? 'w-full' : '')}>
+        {msg.role !== 'user' && <p className="font-semibold text-sm mb-1">{msg.role === 'bot' ? 'CLIFFORD' : ''}</p>}
+        <div className={cn("rounded-lg p-3 text-sm", 
+            msg.role === 'bot' ? 'bg-muted' : '',
+            msg.role === 'user' ? 'bg-primary text-primary-foreground' : '',
+            msg.role === 'system' ? 'bg-secondary border' : ''
+        )}>
+            <p>{msg.text}</p>
+            {msg.role === 'user' && msg.feedback && (
+            <div className="mt-2 p-2 bg-background/20 rounded-lg">
+                <p className="font-bold flex items-center gap-1.5 text-xs"><Star className="h-3 w-3 text-yellow-300"/> Feedback</p>
+                <p className="text-xs mt-1">{msg.feedback}</p>
+            </div>
+            )}
+            {msg.role === 'user' && isFetchingFeedback && !msg.feedback && messages.length - 1 === index && (
+                <div className="flex items-center gap-2 mt-2 text-xs text-background/80">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span>Getting feedback...</span>
+                </div>
+            )}
+        </div>
       </div>
        {msg.role === 'user' && (
         <Avatar className="h-8 w-8 bg-secondary text-secondary-foreground">
@@ -172,7 +192,7 @@ export function StartSessionDialog() {
         )}
         
         <DialogFooter>
-          <Button onClick={toggleCall} disabled={isConnecting} className="w-full">
+          <Button onClick={handleToggleCall} disabled={isConnecting} className="w-full">
             {buttonIcon}
             {buttonText}
           </Button>

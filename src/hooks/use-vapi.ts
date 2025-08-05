@@ -33,7 +33,6 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
     vapiInstance.on("call-start", () => {
       setIsConnecting(false);
       setIsCalling(true);
-      setMessages([]);
     });
 
     vapiInstance.on("call-end", () => {
@@ -46,40 +45,33 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
     
     vapiInstance.on('message', (message: TranscriptMessage) => {
       if (message.type === 'transcript') {
-        const lastMessage = messages[messages.length - 1];
-        if (message.transcriptType === 'partial') {
-          // If the last message was from the same role and also partial, update it.
-          // Otherwise, create a new message.
-          if (lastMessage?.role === message.role && !lastMessage.text.endsWith('.')) {
-             setMessages(prev => {
-                const newMessages = [...prev];
-                newMessages[newMessages.length - 1].text = message.transcript;
-                return newMessages;
-             });
-          } else {
-            setMessages(prev => [...prev, { role: message.role, text: message.transcript, timestamp: new Date() }]);
-          }
-        } else if (message.transcriptType === 'final') {
-           setMessages(prev => {
-              const newMessages = [...prev];
-              // Find the last partial message from this user and finalize it.
-              const lastPartialIndex = newMessages.map(m => m.role).lastIndexOf(message.role);
-              if (lastPartialIndex !== -1 && !newMessages[lastPartialIndex].text.endsWith('.')) {
-                  newMessages[lastPartialIndex].text = message.transcript + '.';
-              } else {
-                  // If no partial message to update, add a new final message.
-                  newMessages.push({ role: message.role, text: message.transcript + '.', timestamp: new Date() });
-              }
-              return newMessages;
-           });
-        }
+        setMessages(prev => {
+            let newMessages = [...prev];
+            const lastMessage = newMessages[newMessages.length - 1];
+
+            if (message.transcriptType === 'partial') {
+                if (lastMessage?.role === message.role && !lastMessage.text.endsWith('.')) {
+                    lastMessage.text = message.transcript;
+                } else {
+                    newMessages.push({ role: message.role, text: message.transcript, timestamp: new Date() });
+                }
+            } else if (message.transcriptType === 'final') {
+                const lastPartialIndex = newMessages.map(m => m.role).lastIndexOf(message.role);
+                if (lastPartialIndex !== -1 && !newMessages[lastPartialIndex].text.endsWith('.')) {
+                    newMessages[lastPartialIndex].text = message.transcript + '.';
+                } else {
+                    newMessages.push({ role: message.role, text: message.transcript + '.', timestamp: new Date() });
+                }
+            }
+            return newMessages;
+        });
       }
     });
 
     return () => {
       vapiInstance.stop();
     };
-  }, [publicKey, messages]); // Add messages to dependency array to have the latest state in the event handler
+  }, [publicKey]);
 
   const toggleCall = () => {
     if (isCalling) {
@@ -101,7 +93,7 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
     });
   };
 
-  return { vapi, isCalling, isConnecting, isSpeechActive, toggleCall, messages, addFeedbackToLastMessage };
+  return { vapi, isCalling, isConnecting, isSpeechActive, toggleCall, messages, setMessages, addFeedbackToLastMessage };
 };
 
 export default useVapi;
