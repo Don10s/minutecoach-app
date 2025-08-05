@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,8 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlayCircle, Phone, Briefcase, GraduationCap, Globe, Mic, Square } from "lucide-react";
-import useVapi from "@/hooks/use-vapi";
+import { PlayCircle, Mic, Square, Briefcase, GraduationCap, Globe, Star, Bot, User, Loader2 } from "lucide-react";
+import useVapi, { Message } from "@/hooks/use-vapi";
+import { getRealTimeFeedback } from "@/app/session/actions";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const interviewTypes = [
   { value: "job", label: "Job Interview", price: "₵1.50/min", icon: <Briefcase className="h-4 w-4" />, assistant: 'a2e15c05-74d5-494f-8979-a0b068019eec' },
@@ -30,22 +35,88 @@ const interviewTypes = [
 export function StartSessionDialog() {
   const [selectedType, setSelectedType] = useState(interviewTypes[0].value);
   const [isOpen, setIsOpen] = useState(false);
+  const [isFetchingFeedback, setIsFetchingFeedback] = useState(false);
   const selectedInterview = interviewTypes.find(t => t.value === selectedType);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   
-  const { isCalling, isConnecting, isSpeechActive, toggleCall } = useVapi({
-    publicKey: process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY!,
+  const { isCalling, isConnecting, isSpeechActive, toggleCall, messages, addFeedbackToLastMessage } = useVapi({
+    publicKey: "ddab6c63-7b32-41b8-96fb-1d1fd8b340e8",
     assistant: selectedInterview?.assistant
   });
+  
+  useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage?.role === 'user' && lastMessage.text.endsWith('.') && !lastMessage.feedback) {
+      const fetchFeedback = async () => {
+        setIsFetchingFeedback(true);
+        try {
+          const transcript = messages.map(m => `${m.role}: ${m.text}`).join('\n');
+          const result = await getRealTimeFeedback({ 
+            response: lastMessage.text,
+            interviewType: selectedInterview?.label ?? 'interview',
+            transcript: transcript
+          });
+          addFeedbackToLastMessage(result.feedback);
+        } catch (error) {
+          console.error("Failed to get feedback", error);
+        } finally {
+            setIsFetchingFeedback(false);
+        }
+      };
+      fetchFeedback();
+    }
+  }, [messages, selectedInterview, addFeedbackToLastMessage]);
+
+  useEffect(() => {
+    // Scroll to bottom when new messages appear
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }, [messages]);
+
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
-    if (isCalling) {
+    if (isCalling && !open) {
       toggleCall();
     }
   };
 
   const buttonText = isConnecting ? "Connecting..." : isCalling ? "End Session" : "Start Session";
   const buttonIcon = isCalling ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />;
+
+  const renderMessage = (msg: Message, index: number) => (
+    <div key={index} className={cn("flex items-start gap-3", msg.role === 'user' ? 'justify-end' : '')}>
+      {msg.role === 'bot' && (
+        <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
+          <AvatarFallback><Bot size={18} /></AvatarFallback>
+        </Avatar>
+      )}
+      <div className={cn("max-w-[75%] rounded-lg p-3 text-sm", msg.role === 'bot' ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
+        <p>{msg.text}</p>
+        {msg.role === 'user' && msg.feedback && (
+          <div className="mt-2 p-2 bg-background/20 rounded-lg">
+            <p className="font-bold flex items-center gap-1.5 text-xs"><Star className="h-3 w-3 text-yellow-300"/> Feedback</p>
+            <p className="text-xs mt-1">{msg.feedback}</p>
+          </div>
+        )}
+         {msg.role === 'user' && isFetchingFeedback && !msg.feedback && messages.length - 1 === index && (
+             <div className="flex items-center gap-2 mt-2 text-xs text-background/80">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>Getting feedback...</span>
+             </div>
+         )}
+      </div>
+       {msg.role === 'user' && (
+        <Avatar className="h-8 w-8 bg-secondary text-secondary-foreground">
+          <AvatarFallback><User size={18} /></AvatarFallback>
+        </Avatar>
+      )}
+    </div>
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -55,39 +126,51 @@ export function StartSessionDialog() {
           Start New Session
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Start a New Session</DialogTitle>
-          <DialogDescription>
+          <DialogTitle>
+            {isCalling ? "Session in Progress" : "Start a New Session"}
+          </DialogTitle>
+          {!isCalling && <DialogDescription>
             Choose your interview type to begin. You will be billed per minute from your credit balance.
-          </DialogDescription>
+          </DialogDescription>}
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <Select onValueChange={setSelectedType} defaultValue={selectedType} disabled={isCalling || isConnecting}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select interview type" />
-            </SelectTrigger>
-            <SelectContent>
-              {interviewTypes.map((type) => (
-                <SelectItem key={type.value} value={type.value}>
-                  <div className="flex items-center gap-2">
-                    {type.icon}
-                    <span>{type.label} - <strong>{type.price}</strong></span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md">
-            You have <strong>45 credits</strong> remaining.
-          </div>
-          {isCalling && (
-            <div className="flex items-center justify-center gap-2 p-4 bg-primary/10 rounded-lg text-primary">
-                <Mic className={`h-6 w-6 transition-colors ${isSpeechActive ? 'text-destructive' : ''}`} />
-                <p className="font-medium">{isSpeechActive ? "Speaking..." : "Listening..."}</p>
+        
+        {!isCalling ? (
+          <div className="grid gap-4 py-4">
+            <Select onValueChange={setSelectedType} defaultValue={selectedType} disabled={isCalling || isConnecting}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select interview type" />
+              </SelectTrigger>
+              <SelectContent>
+                {interviewTypes.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>
+                    <div className="flex items-center gap-2">
+                      {type.icon}
+                      <span>{type.label} - <strong>{type.price}</strong></span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md">
+              You have <strong>45 credits</strong> remaining.
             </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-center gap-2 p-3 bg-primary/10 rounded-lg text-primary">
+                <Mic className={`h-5 w-5 transition-colors ${isSpeechActive ? 'text-destructive' : ''}`} />
+                <p className="font-medium text-sm">{isSpeechActive ? "Speaking..." : "Listening..."}</p>
+            </div>
+             <ScrollArea className="h-72 w-full p-4 border rounded-lg" ref={scrollAreaRef}>
+                 <div className="space-y-4">
+                    {messages.map(renderMessage)}
+                 </div>
+             </ScrollArea>
+          </div>
+        )}
+        
         <DialogFooter>
           <Button onClick={toggleCall} disabled={isConnecting} className="w-full">
             {buttonIcon}
