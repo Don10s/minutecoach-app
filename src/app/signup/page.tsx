@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { signUpWithEmail } from "@/lib/firebase/auth";
 import { createUserProfile } from "@/lib/firebase/firestore";
+import { sendEmailVerification } from "firebase/auth";
 
 export default function SignUpPage() {
     const [name, setName] = useState("");
@@ -24,6 +25,7 @@ export default function SignUpPage() {
         setLoading(true);
         try {
             const userCredential = await signUpWithEmail(email, password);
+            await sendEmailVerification(userCredential.user);
             await createUserProfile(userCredential.user, { displayName: name });
             // Redirect with a query param to show toast on login page
             router.push("/login?signup=success");

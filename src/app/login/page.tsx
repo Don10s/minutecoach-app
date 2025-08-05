@@ -22,8 +22,8 @@ export default function LoginPage() {
         const signupStatus = searchParams.get("signup");
         if (signupStatus === "success") {
             toast({
-                title: "Success",
-                description: "Account created successfully. Please login.",
+                title: "Account Created",
+                description: "We've sent a verification link to your email address.",
             });
         }
     }, [searchParams]);
