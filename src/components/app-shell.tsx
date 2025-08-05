@@ -42,7 +42,7 @@ const navigation = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
-const ADMIN_EMAIL = "admin@example.com"; // TODO: Change this to your admin email
+const ADMIN_EMAIL = "Clifford0553@gmail.com"; // TODO: Change this to your admin email
 
 export function AppShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
