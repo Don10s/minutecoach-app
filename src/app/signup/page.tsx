@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { signUpWithEmail } from "@/lib/firebase/auth";
+import { createUserProfile } from "@/lib/firebase/firestore";
 
 export default function SignUpPage() {
     const [email, setEmail] = useState("");
@@ -21,7 +22,8 @@ export default function SignUpPage() {
         e.preventDefault();
         setLoading(true);
         try {
-            await signUpWithEmail(email, password);
+            const userCredential = await signUpWithEmail(email, password);
+            await createUserProfile(userCredential.user);
             toast({
                 title: "Success",
                 description: "Account created successfully. Please login.",
