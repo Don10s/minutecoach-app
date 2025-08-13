@@ -44,8 +44,13 @@ const useVapi = ({ publicKey, assistant }: { publicKey: string, assistant?: stri
     vapiInstance.on('speech-start', () => setIsSpeechActive(true));
     vapiInstance.on('speech-end', () => setIsSpeechActive(false));
     
-    vapiInstance.on('speaker-start', () => setIsBotSpeaking(true));
-    vapiInstance.on('speaker-end', () => setIsBotSpeaking(false));
+    vapiInstance.on('volume-level', (volume) => {
+      if (volume > 0.1) {
+        setIsBotSpeaking(true);
+      } else {
+        setIsBotSpeaking(false);
+      }
+    });
     
     vapiInstance.on('message', (message: TranscriptMessage) => {
       if (message.type === 'transcript') {

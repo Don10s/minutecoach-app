@@ -124,7 +124,7 @@ export default function SessionReportPage({ params }: { params: { id: string }})
                                         <div className="mt-2 p-3 bg-secondary rounded-lg text-sm">
                                             <p className="font-medium flex items-center gap-1.5"><Star className="h-4 w-4 text-yellow-500" /> Feedback:</p>
                                             <ul className="list-disc pl-5 mt-1 space-y-1">
-                                                <li><span className="text-destructive font-medium">Filler words:</span> Used "Uhm", "like", "you know". Try pausing to gather your thoughts.</li>
+                                                <li><span className="text-destructive font-medium">Filler words:</span> Used &quot;Uhm&quot;, &quot;like&quot;, &quot;you know&quot;. Try pausing to gather your thoughts.</li>
                                                 <li><span className="text-success font-medium">Strength:</span> Good use of STAR method to structure the answer.</li>
                                             </ul>
                                         </div>
